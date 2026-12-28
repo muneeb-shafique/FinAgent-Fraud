@@ -1,0 +1,53 @@
+# Current CTR reporting threshold from FMU Circular No. 03 of 2026, PDF p. 1.
+ctr_threshold_pkr: 3000000
+
+rules:
+  - id: R1
+    name: Amount just below CTR threshold
+    description: Transaction amount falls between 90% and 100% of the configured CTR threshold.
+    enabled: true
+    # The 90% cutoff is a project heuristic; the cited red-alert item refers to
+    # transactions consistently just below reporting thresholds.
+    source_ref: "SBP AML/CFT Regulations 2012, Annexure II, item 2(xiii), PDF p. 28; FMU Circular No. 03 of 2026, PDF p. 1"
+
+  - id: R2
+    name: Many senders to one account
+    description: Graph context reports a project-configured number of distinct senders to the destination; this is a screening proxy, not a finding that the activity lacks economic purpose.
+    enabled: true
+    unique_senders_threshold: 10 # project heuristic; verify before treating as an AML criterion
+    source_ref: "SBP AML/CFT Regulations 2012, Annexure II, section 4(ii), PDF p. 30 (large number of wire transfers without logical purpose; count threshold is a project heuristic and graph count alone does not establish purpose)"
+
+  - id: R3
+    name: Rapid in-and-out movement
+    description: A cash-out is similar in value to a preceding transfer within the configured step window.
+    enabled: true
+    lookback_steps: 24 # project heuristic; verify before treating as an AML criterion
+    similar_amount_tolerance: 0.10 # project heuristic (10%); verify before treating as an AML criterion
+    source_ref: "SBP AML/CFT Regulations 2012, Annexure II, item 3(iv), PDF p. 29 (large cash withdrawal after an unexpected large credit; the 24-step window and 10% amount tolerance are project heuristics)"
+
+  - id: R4
+    name: Large cash-out after transfer
+    description: Cash-out exceeds the configured CTR threshold after a preceding transfer.
+    enabled: true
+    lookback_steps: 24 # project heuristic; verify before treating as an AML criterion
+    source_ref: "SBP AML/CFT Regulations 2012, Annexure II, item 3(iv), PDF p. 29 (large cash withdrawal after an unexpected large credit); FMU Circular No. 03 of 2026, PDF p. 1 (CTR threshold; 24-step window is a project heuristic)"
+
+  - id: R5
+    name: High account network degree
+    description: Account has at least the configured number of graph connections; this is a screening proxy for many counterparties, not a finding of suspicious activity.
+    enabled: true
+    degree_threshold: 10 # project heuristic; the cited source does not set a graph-degree threshold
+    source_ref: "SBP AML/CFT Regulations 2012, Annexure II, section 4(ii), PDF p. 30 (large numbers of incoming or outgoing wire transfers are listed as a red flag; graph degree is only a project proxy)"
+
+  - id: R6
+    name: Cash transaction meets CTR threshold
+    description: Cash deposit or withdrawal meets the configured CTR threshold and should be reviewed for CTR reporting; threshold alone is not a suspicion finding.
+    enabled: true
+    source_ref: "FMU CTR Guidelines 2021, PDF p. 6 (cash deposit and cash withdrawal transaction types); FMU Circular No. 03 of 2026, PDF p. 1 (current CTR threshold)"
+
+  - id: R7
+    name: Cross-border batch party information incomplete
+    description: A batch of cross-border transfers from one originator lacks complete originator or traceable beneficiary information; this is a reporting-completeness check, not a suspicion finding.
+    enabled: true
+    
+    source_ref: "SBP AML/CFT/CPF Regulations 2021, PDF p. 28 (cross-border batches from one originator require traceable originator and beneficiary information)"

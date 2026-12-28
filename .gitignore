@@ -1,0 +1,37 @@
+# secrets
+.env
+*.key
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# data: never commit raw data or downloaded documents
+data/raw/*
+data/interim/*
+data/processed/*
+data/rag_docs/*/*
+!data/**/.gitkeep
+
+# models and generated outputs
+outputs/*
+!outputs/**/.gitkeep
+*.joblib
+*.pt
+*.faiss
+chroma_db/
+
+# editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Dataset
+/data/raw/paysim.csv
+

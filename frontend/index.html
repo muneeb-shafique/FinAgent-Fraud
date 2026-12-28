@@ -1,0 +1,1439 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinAgent-Fraud</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            surface: {
+              light: '#FFFFFF',
+              subtle: '#F8F9FA',
+              dark: '#0A0A0B',
+              darkSubtle: '#111113',
+              darkElevated: '#161618',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --bg: #FAFAFA;
+      --surface: #FFFFFF;
+      --surface-subtle: #F4F4F5;
+      --border: rgba(0, 0, 0, 0.08);
+      --border-strong: rgba(0, 0, 0, 0.14);
+      --text-primary: #09090B;
+      --text-secondary: #52525B;
+      --text-tertiary: #71717A;
+      --accent: #09090B;
+      --accent-fg: #FFFFFF;
+      --risk-critical: #E11D48;
+      --risk-high: #D97706;
+      --risk-safe: #059669;
+      --citation-bg: rgba(9, 9, 11, 0.05);
+      --citation-hover: rgba(9, 9, 11, 0.1);
+      --shadow-sm: 0 1px 2px rgba(0,0,0,0.03), 0 1px 1px rgba(0,0,0,0.02);
+      --shadow-md: 0 12px 32px -6px rgba(0,0,0,0.12), 0 2px 6px -1px rgba(0,0,0,0.04);
+    }
+
+    html.dark {
+      --bg: #09090B;
+      --surface: #111113;
+      --surface-subtle: #18181B;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.15);
+      --text-primary: #FAFAFA;
+      --text-secondary: #A1A1AA;
+      --text-tertiary: #71717A;
+      --accent: #FAFAFA;
+      --accent-fg: #09090B;
+      --risk-critical: #FB7185;
+      --risk-high: #FBBF24;
+      --risk-safe: #34D399;
+      --citation-bg: rgba(255, 255, 255, 0.08);
+      --citation-hover: rgba(255, 255, 255, 0.14);
+      --shadow-sm: 0 1px 2px rgba(0,0,0,0.4);
+      --shadow-md: 0 16px 36px -6px rgba(0,0,0,0.72);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      transition: background-color 0.2s ease, color 0.2s ease;
+      overflow-x: hidden;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+    .hairline { border-color: var(--border); }
+    .surface-card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+    .surface-subtle { background-color: var(--surface-subtle); }
+
+    .cmd-tab {
+      color: var(--text-secondary);
+      transition: all 0.15s ease;
+    }
+    .cmd-tab:hover {
+      color: var(--text-primary);
+      background-color: var(--surface-subtle);
+    }
+    .cmd-tab.active {
+      color: var(--text-primary);
+      background-color: var(--surface-subtle);
+      font-weight: 500;
+    }
+
+    .citation-pill {
+      display: inline-flex;
+      align-items: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      font-weight: 500;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background-color: var(--citation-bg);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: all 0.14s ease;
+      vertical-align: baseline;
+      margin: 0 1px;
+    }
+    .citation-pill:hover, .citation-pill.active {
+      background-color: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
+    }
+
+    .shap-highlight {
+      background-color: var(--surface-subtle);
+      border-radius: 6px;
+      outline: 1px solid var(--border-strong);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      background: var(--border-strong);
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      border: 2px solid var(--surface);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.28);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in { animation: fadeIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Command Bar (52px) -->
+  <header class="h-[52px] px-4 lg:px-6 border-b hairline flex items-center justify-between gap-3 sticky top-0 z-30" style="background: var(--surface);">
+    <div class="flex items-center gap-4 min-w-0">
+      <button id="brandHome" class="flex items-center gap-2 shrink-0 text-left">
+        <div class="w-5 h-5 rounded flex items-center justify-center" style="background: var(--accent); color: var(--accent-fg);">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
+            <path d="M8 1L14 4.5V11.5L8 15L2 11.5V4.5L8 1Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <circle cx="8" cy="8" r="2" fill="currentColor"/>
+          </svg>
+        </div>
+        <span class="text-[13px] font-semibold tracking-tight">FinAgent-Fraud</span>
+      </button>
+
+      <nav class="flex items-center gap-0.5 overflow-x-auto">
+        <button data-view="alerts" class="cmd-tab active px-2.5 py-1.5 rounded-md text-[12.5px] whitespace-nowrap">Review alerts</button>
+        <button data-view="models" class="cmd-tab px-2.5 py-1.5 rounded-md text-[12.5px] whitespace-nowrap">Performance</button>
+        <button data-view="regulations" class="cmd-tab px-2.5 py-1.5 rounded-md text-[12.5px] whitespace-nowrap">Rules &amp; guidance</button>
+        <button data-view="architecture" class="cmd-tab px-2.5 py-1.5 rounded-md text-[12.5px] whitespace-nowrap">How it works</button>
+      </nav>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <div class="relative hidden sm:block w-52">
+        <svg class="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" style="color: var(--text-tertiary);" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+        </svg>
+        <input id="globalSearch" type="text" placeholder="Search case or account..." class="w-full pl-8 pr-6 py-1 text-[12px] rounded-md border hairline outline-none" style="background: var(--surface-subtle); color: var(--text-primary);" />
+        <span class="font-mono text-[10px] absolute right-2 top-1/2 -translate-y-1/2" style="color: var(--text-tertiary);">/</span>
+      </div>
+
+      <button id="openSimulateBtn" class="px-2.5 py-1 rounded-md text-[12px] font-medium transition-opacity hover:opacity-90" style="background: var(--accent); color: var(--accent-fg);">Simulate TX</button>
+
+      <!-- Cost Threshold Popover Trigger -->
+      <div class="relative hidden">
+        <button id="thresholdBtn" class="px-2.5 py-1 rounded-md text-[12px] font-mono tabular border hairline flex items-center gap-1.5 hover:opacity-85" style="background: var(--surface); color: var(--text-primary);">
+          <span>t*</span>
+          <span id="cmdThresholdVal" class="font-semibold">0.42</span>
+        </button>
+
+        <div id="thresholdPopover" class="hidden absolute right-0 mt-2 w-72 surface-card rounded-lg p-4 z-40 animate-in" style="box-shadow: var(--shadow-md);">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-[12px] font-medium">Cost Threshold</span>
+            <span id="popTStar" class="font-mono text-[12px] font-semibold tabular">0.42</span>
+          </div>
+          <div class="space-y-3">
+            <div>
+              <div class="flex justify-between text-[11px] mb-1" style="color: var(--text-secondary);">
+                <span>C<sub>FN</sub> (Missed Fraud)</span>
+                <span id="popCfnVal" class="font-mono tabular">7</span>
+              </div>
+              <input id="popCfnSlider" type="range" min="1" max="25" value="7" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] mb-1" style="color: var(--text-secondary);">
+                <span>C<sub>FP</sub> (False Alarm)</span>
+                <span id="popCfpVal" class="font-mono tabular">5</span>
+              </div>
+              <input id="popCfpSlider" type="range" min="1" max="20" value="5" />
+            </div>
+          </div>
+          <div class="mt-3 pt-2.5 border-t hairline flex items-center justify-between text-[10.5px] font-mono" style="color: var(--text-tertiary);">
+            <span>t* = CFP / (CFP + CFN)</span>
+            <button id="resetDemoBtn" class="underline hover:opacity-80" style="color: var(--text-secondary);">Reset demo</button>
+          </div>
+        </div>
+      </div>
+
+      <button id="themeToggle" aria-label="Toggle theme" class="p-1.5 rounded-md border hairline hover:opacity-80" style="background: var(--surface); color: var(--text-secondary);">
+        <svg class="w-3.5 h-3.5 hidden dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+          <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/>
+        </svg>
+        <svg class="w-3.5 h-3.5 block dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- VIEW 1: ALERTS WORKSPACE -->
+  <section id="view-alerts" class="flex-1 flex flex-col min-h-0 animate-in">
+    <!-- Top Strip: KPIs + Queue Controls -->
+    <div class="px-4 lg:px-6 py-4 border-b hairline" style="background: var(--bg);">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+        <div class="surface-card rounded-lg px-4 py-3">
+          <div class="text-[11.5px]" style="color: var(--text-tertiary);">Alerts for review</div>
+          <div id="kpiFlagged" class="text-xl font-semibold font-mono tabular mt-0.5">0</div>
+        </div>
+        <div class="surface-card rounded-lg px-4 py-3">
+          <div class="text-[11.5px]" style="color: var(--text-tertiary);">Waiting for an analyst</div>
+          <div id="kpiPending" class="text-xl font-semibold font-mono tabular mt-0.5">0</div>
+        </div>
+        <div class="surface-card rounded-lg px-4 py-3">
+          <div class="text-[11.5px]" style="color: var(--text-tertiary);">Latest report check</div>
+          <div id="kpiCitation" class="text-xl font-semibold font-mono tabular mt-0.5">—</div>
+        </div>
+        <div class="surface-card rounded-lg px-4 py-3">
+          <div class="text-[11.5px]" style="color: var(--text-tertiary);">Decision maker</div>
+          <div class="text-xl font-semibold mt-0.5">You, the analyst</div>
+        </div>
+      </div>
+
+      <p class="mb-3 text-[12px] leading-relaxed" style="color: var(--text-secondary);">
+        Alerts are screening prompts, not findings of fraud. Review the available information and make the final decision yourself.
+        Amounts are shown in dataset units and are not verified PKR values.
+      </p>
+
+      <!-- Filter & Batch Toolbar -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <select id="statusFilter" class="px-2.5 py-1.5 text-[12px] rounded-md border hairline outline-none" style="background: var(--surface); color: var(--text-primary);">
+            <option value="all">All Statuses</option>
+            <option value="Pending Review">Needs your review</option>
+            <option value="Escalated STR">Referred for formal report review</option>
+            <option value="Approved">Review approved</option>
+            <option value="Dismissed">Alert dismissed</option>
+          </select>
+          <select id="tierFilter" class="px-2.5 py-1.5 text-[12px] rounded-md border hairline outline-none" style="background: var(--surface); color: var(--text-primary);">
+            <option value="all">All alert levels</option>
+            <option value="critical">Higher screening signal</option>
+            <option value="high">Moderate screening signal</option>
+            <option value="low">Lower screening signal</option>
+          </select>
+          <select id="sortBy" class="px-2.5 py-1.5 text-[12px] rounded-md border hairline outline-none" style="background: var(--surface); color: var(--text-primary);">
+            <option value="score">Sort: Screening signal</option>
+            <option value="amount">Sort: Amount</option>
+            <option value="inDegree">Sort: Number of connections</option>
+            <option value="step">Sort: Time</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-2 text-[11.5px]" style="color: var(--text-tertiary);">
+          <span class="hidden md:inline">Select an alert to review its details</span>
+          <button id="rescoreBatchBtn" class="px-3 py-1.5 rounded-md text-[12px] font-medium border hairline hover:opacity-85" style="background: var(--surface); color: var(--text-primary);">Refresh alerts</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Split Workspace: Queue Table + Case Dossier -->
+    <div class="flex-1 grid grid-cols-1 xl:grid-cols-12 min-h-0">
+      <!-- Queue Table -->
+      <div class="xl:col-span-5 border-b xl:border-b-0 xl:border-r hairline overflow-y-auto max-h-[420px] xl:max-h-none" style="background: var(--surface);">
+        <table class="w-full text-left border-collapse">
+          <thead class="sticky top-0 z-10 border-b hairline text-[10.5px] font-mono uppercase tracking-wider" style="color: var(--text-tertiary); background: var(--surface-subtle);">
+            <tr>
+              <th class="py-2 px-3">Case</th>
+              <th class="py-2 px-3 text-right">Amount</th>
+              <th class="py-2 px-3 text-right">Transaction</th>
+              <th class="py-2 px-3 text-right">Screening signal</th>
+              <th class="py-2 px-3 text-right">Review status</th>
+            </tr>
+          </thead>
+          <tbody id="alertsTableBody" class="divide-y hairline text-[12.5px]"></tbody>
+        </table>
+      </div>
+
+      <!-- Case Dossier -->
+      <div id="dossierPane" class="xl:col-span-7 overflow-y-auto p-4 lg:p-6 space-y-5" style="background: var(--bg);">
+        <!-- Dossier Header -->
+        <div class="surface-card rounded-lg p-4 lg:p-5">
+          <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b hairline">
+            <div>
+              <div class="flex items-center gap-2.5">
+                <h2 id="dosId" class="font-mono text-[15px] font-semibold">TXN-904821</h2>
+                <span id="dosDecision" class="font-mono text-[10.5px] font-medium px-2 py-0.5 rounded">FLAG</span>
+                <span id="dosStatus" class="text-[11.5px] px-2 py-0.5 rounded border hairline" style="color: var(--text-secondary);">Pending Review</span>
+              </div>
+              <div id="dosMeta" class="font-mono text-[11.5px] tabular mt-1" style="color: var(--text-tertiary);"></div>
+            </div>
+            <div class="text-right">
+              <div id="dosAmount" class="font-mono text-[16px] font-semibold tabular"></div>
+              <div id="dosScore" class="font-mono text-[11.5px] tabular" style="color: var(--text-secondary);"></div>
+            </div>
+          </div>
+
+          <!-- Analyst Decision Controls -->
+          <div class="pt-4 flex flex-col gap-2.5">
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="analystNoteInput" type="text" placeholder="Add a note for the review record (optional)" class="flex-1 px-3 py-1.5 text-[12.5px] rounded-md border hairline outline-none" style="background: var(--surface-subtle); color: var(--text-primary);" />
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button data-action="Approved" class="dos-decision-btn px-3 py-1.5 rounded-md text-[12px] font-medium border hairline hover:opacity-85" style="background: var(--surface); color: var(--risk-safe);">Approve review</button>
+                <button data-action="Dismissed" class="dos-decision-btn px-3 py-1.5 rounded-md text-[12px] font-medium border hairline hover:opacity-85" style="background: var(--surface); color: var(--text-secondary);">Dismiss alert</button>
+                <button data-action="Escalated STR" class="dos-decision-btn px-3 py-1.5 rounded-md text-[12px] font-medium hover:opacity-90" style="background: var(--accent); color: var(--accent-fg);">Request formal reporting review</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Screening explanation and account connections -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-7 surface-card rounded-lg p-4">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-[12px] font-medium">Why this alert was raised</span>
+              <span class="text-[10.5px]" style="color: var(--text-tertiary);">Model clues, not proof</span>
+            </div>
+            <p class="mb-3 text-[11.5px]" style="color: var(--text-secondary);">The assistant explains the screening clues in everyday language. This is not proof of wrongdoing.</p>
+            <div id="llmExplanation" class="text-[13px] leading-relaxed">Prepare the evidence summary to see the assistant’s explanation for this case.</div>
+            <details class="mt-3 text-[11px]" style="color: var(--text-secondary)">
+              <summary>See the model clues behind the explanation</summary>
+              <div id="shapBars" class="space-y-2 mt-2"></div>
+            </details>
+          </div>
+
+          <div class="lg:col-span-5 surface-card rounded-lg p-4 flex flex-col">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[12px] font-medium">Related account activity</span>
+              <span id="egoDegreeLabel" class="text-[10.5px] tabular" style="color: var(--text-tertiary);">Shown when evidence is prepared</span>
+            </div>
+            <div id="egoSvg" class="min-h-[72px] rounded-md flex items-center justify-center text-center text-[12px] px-4" style="background: var(--surface-subtle); color: var(--text-secondary);">
+              Available account context appears in the evidence summary below.
+            </div>
+          </div>
+        </div>
+
+        <!-- Evidence & Tool Trace Tabs -->
+        <div class="surface-card rounded-lg overflow-hidden">
+          <div class="px-4 py-2.5 border-b hairline" style="background: var(--surface-subtle);">
+            <div class="text-[12px] font-medium">Evidence and sources</div>
+            <div class="text-[11px] mt-1" style="color: var(--text-secondary);">Prepare a summary to see account activity and relevant guidance used to support its statements.</div>
+          </div>
+          <div id="traceBody" class="p-4 text-[12.5px]"></div>
+        </div>
+
+        <!-- Assistant-prepared evidence summary -->
+        <div class="surface-card rounded-lg overflow-hidden">
+          <div class="px-4 py-3 border-b hairline flex flex-wrap items-center justify-between gap-2" style="background: var(--surface);">
+            <div class="inline-flex p-0.5 rounded-md border hairline" style="background: var(--surface-subtle);">
+              <span class="px-2.5 py-1 text-[12px] font-medium">Evidence summary</span>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <button id="investigateBtn" class="px-2.5 py-1 rounded text-[11.5px] font-medium hover:opacity-90" style="background: var(--accent); color: var(--accent-fg);">Prepare evidence summary</button>
+              <button id="revalidateBtn" class="px-2.5 py-1 rounded text-[11.5px] font-medium border hairline hover:opacity-80" style="background: var(--surface); color: var(--text-primary);">Check sources again</button>
+              <button id="copyStrBtn" class="px-2.5 py-1 rounded text-[11.5px] border hairline hover:opacity-80" style="background: var(--surface); color: var(--text-secondary);">Copy summary</button>
+              <button id="exportMdBtn" class="px-2.5 py-1 rounded text-[11.5px] border hairline hover:opacity-80">Download text</button>
+              <button id="exportPdfBtn" class="px-2.5 py-1 rounded text-[11.5px] border hairline hover:opacity-80">Download PDF</button>
+              <button id="exportJsonBtn" class="px-2.5 py-1 rounded text-[11.5px] border hairline hover:opacity-80">Technical data</button>
+            </div>
+          </div>
+
+          <div class="p-5 space-y-4">
+            <div id="strNarrative" class="space-y-3 text-[13px] leading-relaxed"></div>
+
+            <!-- Validator Claim Table -->
+            <div class="pt-3 border-t hairline">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[11px] font-medium" style="color: var(--text-secondary);">Source check</span>
+                <span id="validatorSummary" class="font-mono text-[11px] tabular"></span>
+              </div>
+              <div id="validatorList" class="space-y-1.5"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Case audit log -->
+        <div class="surface-card rounded-lg p-4">
+          <div class="text-[12px] font-medium mb-2.5">Review history</div>
+          <div id="auditLogList" class="space-y-1.5 font-mono text-[11px]" style="color: var(--text-secondary);"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: MODELS & BENCHMARKS -->
+  <section id="view-models" class="hidden flex-1 p-6 lg:p-8 max-w-6xl w-full mx-auto space-y-6 animate-in">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h1 class="text-lg font-semibold tracking-tight">Performance information</h1>
+      <div class="inline-flex p-0.5 rounded-md border hairline" style="background: var(--surface-subtle);">
+        <button data-model="xgb_graph" class="model-sel px-3 py-1 rounded text-[12px] font-medium" style="background: var(--surface); color: var(--text-primary);">XGBoost + Graph</button>
+        <button data-model="xgb" class="model-sel px-3 py-1 rounded text-[12px]" style="color: var(--text-secondary);">XGBoost</button>
+        <button data-model="mlp" class="model-sel px-3 py-1 rounded text-[12px]" style="color: var(--text-secondary);">MLP</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div class="surface-card rounded-lg p-5">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-[12.5px] font-medium">Precision–Recall & Cost Curve</span>
+          <span id="modelAucLabel" class="font-mono text-[11.5px] tabular" style="color: var(--text-secondary);">PR-AUC 0.842</span>
+        </div>
+        <canvas id="prCanvas" class="w-full h-56 rounded" style="background: var(--surface-subtle);"></canvas>
+      </div>
+
+      <div class="surface-card rounded-lg p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-[12.5px] font-medium">Threshold Confusion & Cost</span>
+            <span id="simThresholdLabel" class="font-mono text-[11.5px] tabular">t = 0.42</span>
+          </div>
+          <input id="modelThresholdSlider" type="range" min="0.05" max="0.95" step="0.01" value="0.42" class="mb-5" />
+          <div class="grid grid-cols-4 gap-2.5 text-center font-mono tabular">
+            <div class="p-3 rounded border hairline" style="background: var(--surface-subtle);">
+              <div class="text-[10.5px]" style="color: var(--text-tertiary);">TP</div>
+              <div id="cmTP" class="text-base font-semibold mt-0.5">0</div>
+            </div>
+            <div class="p-3 rounded border hairline" style="background: var(--surface-subtle);">
+              <div class="text-[10.5px]" style="color: var(--text-tertiary);">FP</div>
+              <div id="cmFP" class="text-base font-semibold mt-0.5">0</div>
+            </div>
+            <div class="p-3 rounded border hairline" style="background: var(--surface-subtle);">
+              <div class="text-[10.5px]" style="color: var(--text-tertiary);">FN</div>
+              <div id="cmFN" class="text-base font-semibold mt-0.5">0</div>
+            </div>
+            <div class="p-3 rounded border hairline" style="background: var(--surface-subtle);">
+              <div class="text-[10.5px]" style="color: var(--text-tertiary);">TN</div>
+              <div id="cmTN" class="text-base font-semibold mt-0.5">0</div>
+            </div>
+          </div>
+        </div>
+        <div class="mt-4 pt-3 border-t hairline flex items-center justify-between font-mono text-[12px] tabular">
+          <span style="color: var(--text-secondary);">Cost(t) = CFN·FN + CFP·FP</span>
+          <span id="cmCost" class="font-semibold">0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3-Way Report Evaluation Table -->
+    <div class="surface-card rounded-lg overflow-hidden">
+      <div class="px-5 py-3.5 border-b hairline flex items-center justify-between">
+        <span class="text-[13px] font-medium">Three-Way Report Evaluation (50 Flagged Cases)</span>
+        <button id="toggleSimRunBtn" class="px-2.5 py-1 rounded text-[11.5px] border hairline" style="background: var(--surface-subtle); color: var(--text-primary);">Show Prototype Run</button>
+      </div>
+      <table class="w-full text-left border-collapse text-[12.5px]">
+        <thead>
+          <tr class="border-b hairline text-[10.5px] font-mono uppercase" style="color: var(--text-tertiary); background: var(--surface-subtle);">
+            <th class="py-2.5 px-4">Report Type</th>
+            <th class="py-2.5 px-4 text-right">Citation Accuracy</th>
+            <th class="py-2.5 px-4 text-right">Validator Pass</th>
+            <th class="py-2.5 px-4 text-right">Latency</th>
+          </tr>
+        </thead>
+        <tbody id="evalTableBody" class="divide-y hairline font-mono tabular"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- VIEW 3: REGULATIONS & RULES -->
+  <section id="view-regulations" class="hidden flex-1 p-6 lg:p-8 max-w-5xl w-full mx-auto space-y-5 animate-in">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h1 class="text-lg font-semibold tracking-tight">Rules and published guidance</h1>
+      <div class="flex items-center gap-2">
+        <input id="regSearch" type="text" placeholder="Filter clauses or YAML..." class="px-3 py-1.5 text-[12.5px] rounded-md border hairline outline-none w-56" style="background: var(--surface); color: var(--text-primary);" />
+        <button id="openRuleDrawerBtn" class="px-3 py-1.5 rounded-md text-[12px] font-medium" style="background: var(--accent); color: var(--accent-fg);">Add custom rule</button>
+      </div>
+    </div>
+
+    <div id="regCards" class="space-y-3"></div>
+  </section>
+
+  <!-- VIEW 4: ARCHITECTURE -->
+  <section id="view-architecture" class="hidden flex-1 p-6 lg:p-8 max-w-6xl w-full mx-auto space-y-6 animate-in">
+    <h1 class="text-lg font-semibold tracking-tight">How a review works</h1>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div class="lg:col-span-7 surface-card rounded-lg p-5 space-y-2.5">
+        <div id="pipelineNodes" class="space-y-2"></div>
+      </div>
+
+      <div class="lg:col-span-5 space-y-4">
+        <div id="stageInspector" class="surface-card rounded-lg p-5">
+          <div class="font-mono text-[11px] uppercase" style="color: var(--text-tertiary);">About the review</div>
+          <h2 id="stageTitle" class="text-[15px] font-semibold mt-1"></h2>
+          <p id="stageDesc" class="text-[13px] mt-2 leading-relaxed" style="color: var(--text-secondary);"></p>
+          <div id="stageMeta" class="mt-3 pt-3 border-t hairline font-mono text-[11.5px]" style="color: var(--text-tertiary);"></div>
+        </div>
+
+        <div class="surface-card rounded-lg p-5">
+          <div class="font-mono text-[11px] uppercase mb-2.5" style="color: var(--text-tertiary);">Review steps</div>
+          <pre class="font-mono text-[11px] leading-relaxed overflow-x-auto" style="color: var(--text-secondary);">FinAgent-Fraud/
+├── data/regulations/
+├── rules/pakistan_rules.yaml
+├── src/
+│   ├── features.py
+│   ├── train.py
+│   ├── explain.py
+│   ├── build_index.py
+│   ├── tools/
+│   ├── agent.py
+│   └── validator.py
+└── app/dashboard.py</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SIMULATE TX MODAL -->
+  <div id="simulateModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background: rgba(0,0,0,0.45);">
+    <div class="surface-card rounded-lg w-full max-w-md p-5 space-y-4 animate-in" style="box-shadow: var(--shadow-md);">
+      <div class="flex items-center justify-between">
+        <h2 class="text-[14px] font-semibold">Simulate Transaction</h2>
+        <button id="closeSimulateBtn" class="text-[12px]" style="color: var(--text-tertiary);">Close</button>
+      </div>
+      <div class="grid grid-cols-2 gap-3 text-[12px]">
+        <label class="space-y-1">
+          <span style="color: var(--text-secondary);">Amount (synthetic dataset units)</span>
+          <input id="simAmount" type="number" min="0" step="any" value="2350000" required class="w-full px-2.5 py-1.5 rounded border hairline font-mono" style="background: var(--surface-subtle); color: var(--text-primary);" />
+        </label>
+        <label class="space-y-1">
+          <span style="color: var(--text-secondary);">Channel</span>
+          <select id="simChannel" class="w-full px-2.5 py-1.5 rounded border hairline" style="background: var(--surface-subtle); color: var(--text-primary);">
+            <option value="CASH_IN">CASH_IN</option>
+            <option value="CASH_OUT">CASH_OUT</option>
+            <option value="DEBIT">DEBIT</option>
+            <option value="PAYMENT">PAYMENT</option>
+            <option value="TRANSFER">TRANSFER</option>
+          </select>
+        </label>
+        <label class="space-y-1">
+          <span style="color: var(--text-secondary);">Dataset time step</span>
+          <input id="simStep" type="number" min="0" step="1" value="318" required class="w-full px-2.5 py-1.5 rounded border hairline font-mono" style="background: var(--surface-subtle); color: var(--text-primary);" />
+        </label>
+        <label class="space-y-1">
+          <span style="color: var(--text-secondary);">Sending account</span>
+          <input id="simSender" type="text" value="C_SIM_ORIGIN" maxlength="100" required class="w-full px-2.5 py-1.5 rounded border hairline font-mono" style="background: var(--surface-subtle); color: var(--text-primary);" />
+        </label>
+        <label class="space-y-1">
+          <span style="color: var(--text-secondary);">Receiving account</span>
+          <input id="simRecipient" type="text" value="C_SIM_DESTINATION" maxlength="100" required class="w-full px-2.5 py-1.5 rounded border hairline font-mono" style="background: var(--surface-subtle); color: var(--text-primary);" />
+        </label>
+      </div>
+      <p class="text-[11px]" style="color: var(--text-tertiary);">Shows the trained model’s fraud-risk prediction using its configured threshold. A flag is a screening result, not proof of fraud; an analyst makes the final decision. LLM investigations run for flagged transactions only. PaySim amounts are synthetic units, not PKR.</p>
+      <div id="simResult" class="text-[12px]" role="status" aria-live="polite"></div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="runSimulateBtn" class="px-4 py-1.5 rounded-md text-[12px] font-medium" style="background: var(--accent); color: var(--accent-fg);">Score & Ingest</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD CUSTOM RULE DRAWER -->
+  <div id="ruleDrawer" class="hidden fixed inset-0 z-50 flex justify-end" style="background: rgba(0,0,0,0.35);">
+    <div class="w-full max-w-md h-full p-6 flex flex-col justify-between border-l hairline animate-in" style="background: var(--surface);">
+      <div class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-[14px] font-semibold">Add Custom Rule</h2>
+          <button id="closeRuleDrawerBtn" class="text-[12px]" style="color: var(--text-tertiary);">Close</button>
+        </div>
+        <label class="block text-[12px] space-y-1">
+          <span style="color: var(--text-secondary);">Rule ID</span>
+          <input id="ruleIdInput" type="text" placeholder="PK-RULE-09" class="w-full px-3 py-1.5 rounded border hairline font-mono" style="background: var(--surface-subtle); color: var(--text-primary);" />
+        </label>
+        <label class="block text-[12px] space-y-1">
+          <span style="color: var(--text-secondary);">Title</span>
+          <input id="ruleTitleInput" type="text" placeholder="Rapid Fan-In Before Cash-Out" class="w-full px-3 py-1.5 rounded border hairline" style="background: var(--surface-subtle); color: var(--text-primary);" />
+        </label>
+        <label class="block text-[12px] space-y-1">
+          <span style="color: var(--text-secondary);">YAML Snippet</span>
+          <textarea id="ruleYamlInput" rows="5" class="w-full px-3 py-2 rounded border hairline font-mono text-[11.5px]" style="background: var(--surface-subtle); color: var(--text-primary);">id: PK-RULE-09
+threshold_pkr: 1500000
+min_in_degree: 6
+ref: SBP-2021-4.2</textarea>
+        </label>
+      </div>
+      <button id="saveRuleBtn" class="w-full py-2 rounded-md text-[12.5px] font-medium" style="background: var(--accent); color: var(--accent-fg);">Save Rule</button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-3.5 py-2 rounded-md text-[12px] font-mono animate-in" style="background: var(--accent); color: var(--accent-fg); box-shadow: var(--shadow-md);"></div>
+
+  <script>
+  if (false) {
+    const STORAGE_KEY = 'finagent_fraud_state_v1';
+
+    const CITATIONS_MAP = {
+      'SBP-2021-4.2': 'SBP AML/CFT/CPF Regulations (2021) §4.2 — Enhanced due diligence required for rapid fan-in consolidation or anomalous beneficiary activity.',
+      'SBP-2012-EX7': 'SBP AML/CFT Regulations (2012) Example #7 — Multiple disparate inflows followed by cash-out without clear economic rationale.',
+      'FMU-STR': 'FMU Guidelines on Filing STRs — Draft narratives must remain factual, evidence-linked, and subordinate to human analyst sign-off.',
+      'FMU-CTR': 'FMU Guidelines on CTRs — PKR 2,000,000 cash reporting benchmark; near-threshold structuring warrants STR inspection.',
+      'FMU-GOAML-2025': 'FMU goAML STR Schema (2025) — Structured reporting fields for Subject, Transaction Summary, Behavioral Evidence, and Basis.',
+      'SHAP': 'Leakage-free XGBoost SHAP attribution (oldbalanceOrg/newbalanceOrig excluded).'
+    };
+
+    const DEFAULT_ALERTS = [
+      { id: 'TXN-904821', ts: '2026-12-18 14:12', step: 312, orig: 'C1231006815', dest: 'C984120312', channel: 'TRANSFER', amount: 2450000, inDegree: 14, ageDays: 18, score: 0.94, status: 'Pending Review', note: '', shap: [
+        { feature: 'd_in(v) In-Degree', val: 0.48, claimKey: 'graph' },
+        { feature: 'Amount (Scaled)', val: 0.29, claimKey: 'amount' },
+        { feature: 'Velocity (4h)', val: 0.16, claimKey: 'velocity' },
+        { feature: 'Channel: TRANSFER', val: 0.08, claimKey: 'channel' },
+        { feature: 'Step Drift', val: -0.07, claimKey: 'step' }
+      ], audit: [{ ts: '14:12', text: 'XGBoost+Graph scored 0.94 (leakage-free)' }] },
+      { id: 'TXN-904799', ts: '2026-12-18 13:54', step: 310, orig: 'C842019334', dest: 'C551902841', channel: 'CASH_OUT', amount: 1920000, inDegree: 11, ageDays: 24, score: 0.88, status: 'Pending Review', note: '', shap: [
+        { feature: 'd_in(v) In-Degree', val: 0.41, claimKey: 'graph' },
+        { feature: 'Amount (Scaled)', val: 0.24, claimKey: 'amount' },
+        { feature: 'Channel: CASH_OUT', val: 0.16, claimKey: 'channel' },
+        { feature: 'Velocity (4h)', val: 0.11, claimKey: 'velocity' },
+        { feature: 'Step Drift', val: -0.04, claimKey: 'step' }
+      ], audit: [{ ts: '13:54', text: 'XGBoost+Graph scored 0.88' }] },
+      { id: 'TXN-904754', ts: '2026-12-18 13:21', step: 308, orig: 'C449102911', dest: 'C110294821', channel: 'TRANSFER', amount: 3180000, inDegree: 9, ageDays: 62, score: 0.81, status: 'Pending Review', note: '', shap: [
+        { feature: 'Amount (Scaled)', val: 0.36, claimKey: 'amount' },
+        { feature: 'd_in(v) In-Degree', val: 0.28, claimKey: 'graph' },
+        { feature: 'Velocity (4h)', val: 0.11, claimKey: 'velocity' },
+        { feature: 'Channel: TRANSFER', val: 0.07, claimKey: 'channel' },
+        { feature: 'Step Drift', val: -0.01, claimKey: 'step' }
+      ], audit: [{ ts: '13:21', text: 'XGBoost+Graph scored 0.81' }] },
+      { id: 'TXN-904712', ts: '2026-12-18 12:48', step: 304, orig: 'C778291032', dest: 'C391028441', channel: 'CASH_OUT', amount: 1850000, inDegree: 7, ageDays: 95, score: 0.72, status: 'Pending Review', note: '', shap: [
+        { feature: 'd_in(v) In-Degree', val: 0.25, claimKey: 'graph' },
+        { feature: 'Amount (Scaled)', val: 0.22, claimKey: 'amount' },
+        { feature: 'Channel: CASH_OUT', val: 0.14, claimKey: 'channel' },
+        { feature: 'Velocity (4h)', val: 0.09, claimKey: 'velocity' },
+        { feature: 'Step Drift', val: 0.02, claimKey: 'step' }
+      ], audit: [{ ts: '12:48', text: 'XGBoost+Graph scored 0.72' }] },
+      { id: 'TXN-904688', ts: '2026-12-18 12:05', step: 301, orig: 'C201928374', dest: 'C662910482', channel: 'TRANSFER', amount: 1120000, inDegree: 6, ageDays: 140, score: 0.61, status: 'Escalated STR', note: 'Confirmed fan-in cluster.', shap: [
+        { feature: 'd_in(v) In-Degree', val: 0.21, claimKey: 'graph' },
+        { feature: 'Velocity (4h)', val: 0.18, claimKey: 'velocity' },
+        { feature: 'Amount (Scaled)', val: 0.12, claimKey: 'amount' },
+        { feature: 'Channel: TRANSFER', val: 0.06, claimKey: 'channel' },
+        { feature: 'Step Drift', val: -0.05, claimKey: 'step' }
+      ], audit: [{ ts: '12:05', text: 'XGBoost+Graph scored 0.61' }, { ts: '12:19', text: 'Escalated STR by analyst' }] },
+      { id: 'TXN-904590', ts: '2026-12-18 10:33', step: 295, orig: 'C901283746', dest: 'C441029384', channel: 'PAYMENT', amount: 640000, inDegree: 4, ageDays: 410, score: 0.46, status: 'Dismissed', note: 'Merchant settlement batch.', shap: [
+        { feature: 'd_in(v) In-Degree', val: 0.14, claimKey: 'graph' },
+        { feature: 'Velocity (4h)', val: 0.11, claimKey: 'velocity' },
+        { feature: 'Amount (Scaled)', val: 0.08, claimKey: 'amount' },
+        { feature: 'Channel: PAYMENT', val: 0.03, claimKey: 'channel' },
+        { feature: 'Step Drift', val: -0.08, claimKey: 'step' }
+      ], audit: [{ ts: '10:33', text: 'XGBoost+Graph scored 0.46' }, { ts: '10:45', text: 'Dismissed by analyst' }] }
+    ];
+
+    const DEFAULT_RULES = [
+      { id: 'SBP-2021-4.2', source: 'SBP AML/CFT/CPF (2021)', snapshot: '2025-Q1', title: 'Fan-In Consolidation EDD', yaml: 'rule: sbp_fan_in_edd\nmin_unique_senders: 6\nwindow_steps: 4\nref: SBP-2021-4.2' },
+      { id: 'SBP-2012-EX7', source: 'SBP (2012) Examples', snapshot: '2025-Q1', title: 'Layering Followed by Cash-Out', yaml: 'rule: sbp_ex7_cashout\nchannels: [TRANSFER, CASH_OUT]\nref: SBP-2012-EX7' },
+      { id: 'FMU-CTR', source: 'FMU CTR Guidelines', snapshot: '2025-Q1', title: 'CTR Threshold & Structuring Band', yaml: 'rule: fmu_ctr_band\nthreshold_pkr: 2000000\nstructuring_ratio: 0.90\nref: FMU-CTR' },
+      { id: 'FMU-GOAML-2025', source: 'FMU goAML Schema (2025)', snapshot: '2025-Q1', title: 'STR Draft Structure', yaml: 'rule: goaml_str_v2025\nsections: [subject, summary, evidence, basis]\nref: FMU-GOAML-2025' }
+    ];
+
+    const PIPELINE_STAGES = [
+      { id: 'paysim', name: '1. PaySim Sample', desc: 'Stratified 500k-row sample preserving all fraud events; synthetic amounts explicitly noted as non-PKR in evaluation.', meta: 'data/raw/ · stratified' },
+      { id: 'clean', name: '2. Cleaning & Graph Features', desc: 'Drops oldbalanceOrg/newbalanceOrig leakage columns; computes din(v) distinct sender degree and temporal velocity.', meta: 'src/features.py · temporal split' },
+      { id: 'xgb', name: '3. XGBoost + SHAP', desc: 'Primary detector with MLP baseline; outputs calibrated probability and leakage-free feature attributions.', meta: 'src/train.py · src/explain.py' },
+      { id: 'gate', name: '4. Cost Threshold Gate', desc: 'Compares score against t* = CFP / (CFP + CFN). Below t* clears without LLM invocation.', meta: 'CFN > CFP · calibrated' },
+      { id: 'agent', name: '5. Evidence-Only Agent', desc: 'Queries account history, ego graph, and SBP/FMU RAG index to draft a cited goAML-style STR.', meta: 'src/agent.py · src/tools/' },
+      { id: 'validator', name: '6. Claim Validator', desc: 'Verifies every factual claim against SHAP values or retrieved corpus chunks; flags uncited assertions.', meta: 'src/validator.py · V / N' },
+      { id: 'analyst', name: '7. Human Analyst', desc: 'Final disposition (Approve, Dismiss, Escalate STR) recorded to audit log. LLM never decides.', meta: 'app/dashboard.py' }
+    ];
+
+    const MODEL_METRICS = {
+      xgb_graph: { label: 'XGBoost + Graph', prAuc: 0.842, basePos: 140, baseNeg: 860, curve: [0.96,0.94,0.92,0.89,0.86,0.82,0.76,0.68,0.58,0.44] },
+      xgb: { label: 'XGBoost', prAuc: 0.768, basePos: 140, baseNeg: 860, curve: [0.92,0.88,0.84,0.79,0.74,0.67,0.59,0.49,0.39,0.28] },
+      mlp: { label: 'MLP', prAuc: 0.701, basePos: 140, baseNeg: 860, curve: [0.87,0.82,0.77,0.71,0.65,0.58,0.50,0.41,0.32,0.24] }
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return {
+        view: 'alerts',
+        selectedId: DEFAULT_ALERTS[0].id,
+        reportMode: 'rag',
+        traceTab: 'history',
+        cfn: 7,
+        cfp: 5,
+        modelKey: 'xgb_graph',
+        simRun: false,
+        stageIdx: 0,
+        search: '',
+        statusFilter: 'all',
+        tierFilter: 'all',
+        sortBy: 'score',
+        alerts: DEFAULT_ALERTS,
+        rules: DEFAULT_RULES
+      };
+    }
+
+    let state = loadState();
+    let activeHighlightClaim = null;
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    const tStar = () => state.cfp / (state.cfp + state.cfn);
+    const fmtPKR = (n) => 'PKR ' + Number(n).toLocaleString('en-PK');
+    const selectedAlert = () => state.alerts.find(a => a.id === state.selectedId) || state.alerts[0];
+
+    function setView(view) {
+      state.view = view;
+      saveState();
+      ['alerts', 'models', 'regulations', 'architecture'].forEach(v => {
+        document.getElementById('view-' + v).classList.toggle('hidden', v !== view);
+      });
+      document.querySelectorAll('.cmd-tab').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+      if (view === 'models') renderModels();
+      if (view === 'regulations') renderRegulations();
+      if (view === 'architecture') renderArchitecture();
+    }
+
+    function renderThresholdUI() {
+      const t = tStar().toFixed(2);
+      document.getElementById('cmdThresholdVal').textContent = t;
+      document.getElementById('popTStar').textContent = t;
+      document.getElementById('popCfnVal').textContent = state.cfn;
+      document.getElementById('popCfpVal').textContent = state.cfp;
+      document.getElementById('popCfnSlider').value = state.cfn;
+      document.getElementById('popCfpSlider').value = state.cfp;
+      document.getElementById('modelThresholdSlider').value = t;
+    }
+
+    function renderKPIs() {
+      const t = tStar();
+      const flagged = state.alerts.filter(a => a.score >= t).length;
+      const pending = state.alerts.filter(a => a.status === 'Pending Review').length;
+      const fp = state.alerts.filter(a => a.score >= t && a.status === 'Dismissed').length;
+      const fn = state.alerts.filter(a => a.score < t && a.status === 'Escalated STR').length;
+      const cost = fn * state.cfn + fp * state.cfp;
+      document.getElementById('kpiFlagged').textContent = flagged;
+      document.getElementById('kpiPending').textContent = pending;
+      document.getElementById('kpiCitation').textContent = state.reportMode === 'rag' ? '96.4%' : state.reportMode === 'template' ? '100%' : '41.2%';
+      document.getElementById('kpiCost').textContent = cost;
+    }
+
+    function getFilteredAlerts() {
+      const q = state.search.trim().toLowerCase();
+      return state.alerts
+        .filter(a => {
+          if (state.statusFilter !== 'all' && a.status !== state.statusFilter) return false;
+          if (state.tierFilter === 'critical' && a.score < 0.8) return false;
+          if (state.tierFilter === 'high' && (a.score < 0.5 || a.score >= 0.8)) return false;
+          if (state.tierFilter === 'low' && a.score >= 0.5) return false;
+          if (q && !`${a.id} ${a.orig} ${a.dest} ${a.channel}`.toLowerCase().includes(q)) return false;
+          return true;
+        })
+        .sort((a, b) => b[state.sortBy] - a[state.sortBy]);
+    }
+
+    function renderAlertsTable() {
+      const rows = getFilteredAlerts();
+      const tbody = document.getElementById('alertsTableBody');
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-[12px]" style="color: var(--text-tertiary);">No matching alerts</td></tr>`;
+        return;
+      }
+      if (!rows.some(r => r.id === state.selectedId)) state.selectedId = rows[0].id;
+
+      tbody.innerHTML = rows.map(a => {
+        const active = a.id === state.selectedId;
+        const color = a.score >= 0.8 ? 'var(--risk-critical)' : a.score >= 0.5 ? 'var(--risk-high)' : 'var(--text-secondary)';
+        return `
+          <tr data-id="${a.id}" class="cursor-pointer transition-colors" style="background: ${active ? 'var(--surface-subtle)' : 'var(--surface)'};">
+            <td class="py-2.5 px-3 font-mono text-[11.5px] font-medium">${a.id}</td>
+            <td class="py-2.5 px-3 text-right font-mono text-[11.5px] tabular">${(a.amount / 1e6).toFixed(2)}M</td>
+            <td class="py-2.5 px-3 text-right font-mono text-[11.5px] tabular">${a.inDegree}</td>
+            <td class="py-2.5 px-3 text-right font-mono text-[11.5px] font-semibold tabular" style="color:${color};">${a.score.toFixed(2)}</td>
+            <td class="py-2.5 px-3 text-right text-[11px]" style="color: var(--text-secondary);">${a.status.split(' ')[0]}</td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('tr').forEach(tr => {
+        tr.addEventListener('click', () => {
+          state.selectedId = tr.dataset.id;
+          saveState();
+          renderAlertsTable();
+          renderDossier();
+        });
+      });
+    }
+
+    function citePill(code) {
+      return `<button type="button" class="citation-pill" data-cite="${code}" title="${CITATIONS_MAP[code] || code}">${code}</button>`;
+    }
+
+    function renderDossier() {
+      const a = selectedAlert();
+      if (!a) return;
+      const t = tStar();
+      const flagged = a.score >= t;
+
+      document.getElementById('dosId').textContent = a.id;
+      const dec = document.getElementById('dosDecision');
+      dec.textContent = flagged ? 'FLAG' : 'CLEAR';
+      dec.style.background = flagged ? 'rgba(225,29,72,0.12)' : 'rgba(5,150,105,0.12)';
+      dec.style.color = flagged ? 'var(--risk-critical)' : 'var(--risk-safe)';
+      document.getElementById('dosStatus').textContent = a.status;
+      document.getElementById('dosMeta').textContent = `${a.ts} · step ${a.step} · ${a.orig} → ${a.dest} · ${a.channel}`;
+      document.getElementById('dosAmount').textContent = fmtPKR(a.amount);
+      document.getElementById('dosScore').textContent = `score ${a.score.toFixed(2)} / t* ${t.toFixed(2)}`;
+      document.getElementById('analystNoteInput').value = a.note || '';
+
+      // SHAP
+      const maxShap = Math.max(...a.shap.map(s => Math.abs(s.val)), 0.1);
+      const shapEl = document.getElementById('shapBars');
+      shapEl.innerHTML = a.shap.map(s => {
+        const pct = (Math.abs(s.val) / maxShap) * 48;
+        const pos = s.val >= 0;
+        const hi = activeHighlightClaim === s.claimKey;
+        return `
+          <div data-claim="${s.claimKey}" class="shap-row grid grid-cols-12 items-center gap-2 px-1.5 py-1 rounded cursor-pointer text-[11.5px] ${hi ? 'shap-highlight' : ''}">
+            <div class="col-span-5 truncate" style="color: var(--text-secondary);">${s.feature}</div>
+            <div class="col-span-5 relative h-2 rounded-full" style="background: var(--surface-subtle);">
+              <div class="absolute top-0 bottom-0 w-px" style="left:50%;background:var(--border-strong);"></div>
+              <div class="absolute top-0 bottom-0 rounded-full" style="${pos ? `left:50%;width:${pct}%` : `right:50%;width:${pct}%`};background:${pos ? 'var(--risk-critical)' : 'var(--risk-safe)'};"></div>
+            </div>
+            <div class="col-span-2 text-right font-mono tabular" style="color:${pos ? 'var(--risk-critical)' : 'var(--risk-safe)'};">${pos ? '+' : ''}${s.val.toFixed(2)}</div>
+          </div>
+        `;
+      }).join('');
+
+      shapEl.querySelectorAll('.shap-row').forEach(el => {
+        el.addEventListener('mouseenter', () => { activeHighlightClaim = el.dataset.claim; renderClaimHighlights(); });
+        el.addEventListener('mouseleave', () => { activeHighlightClaim = null; renderClaimHighlights(); });
+        el.addEventListener('click', () => { activeHighlightClaim = el.dataset.claim; renderClaimHighlights(); });
+      });
+
+      // Ego Network SVG
+      document.getElementById('egoDegreeLabel').textContent = `d_in = ${a.inDegree}`;
+      const svg = document.getElementById('egoSvg');
+      const cx = 130, cy = 78, r = 52;
+      const n = Math.min(a.inDegree, 10);
+      let edges = '', nodes = '';
+      for (let i = 0; i < n; i++) {
+        const ang = (Math.PI * 2 * i) / n - Math.PI / 2;
+        const x = cx + Math.cos(ang) * r, y = cy + Math.sin(ang) * r;
+        const senderId = `S-${100 + i}`;
+        edges += `<line x1="${x}" y1="${y}" x2="${cx}" y2="${cy}" stroke="var(--border-strong)" stroke-width="1.1"/>`;
+        nodes += `<circle data-node="${senderId} (inflow: ${Math.round(a.amount / Math.max(n,1) / 1000)}k PKR)" cx="${x}" cy="${y}" r="5" fill="var(--surface)" stroke="var(--text-secondary)" stroke-width="1.4" class="cursor-pointer ego-node"/>`;
+      }
+      svg.innerHTML = `${edges}${nodes}<circle data-node="${a.dest} (d_in=${a.inDegree}, age=${a.ageDays}d)" cx="${cx}" cy="${cy}" r="9" fill="var(--risk-critical)" class="cursor-pointer ego-node"/><text x="${cx}" y="${cy + 22}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9" fill="var(--text-secondary)">${a.dest}</text>`;
+      svg.querySelectorAll('.ego-node').forEach(node => {
+        node.addEventListener('click', () => {
+          document.getElementById('egoNodeInfo').textContent = node.dataset.node;
+        });
+      });
+
+      renderTrace(a);
+      renderSTR(a);
+      renderAudit(a);
+    }
+
+    function renderClaimHighlights() {
+      document.querySelectorAll('.claim-item').forEach(el => {
+        el.classList.toggle('shap-highlight', activeHighlightClaim && el.dataset.claim === activeHighlightClaim);
+      });
+      document.querySelectorAll('.shap-row').forEach(el => {
+        el.classList.toggle('shap-highlight', activeHighlightClaim && el.dataset.claim === activeHighlightClaim);
+      });
+    }
+
+    function renderTrace(a) {
+      document.querySelectorAll('.trace-tab').forEach(t => {
+        const active = t.dataset.trace === state.traceTab;
+        t.style.background = active ? 'var(--surface)' : 'transparent';
+        t.style.color = active ? 'var(--text-primary)' : 'var(--text-secondary)';
+      });
+      const body = document.getElementById('traceBody');
+      if (state.traceTab === 'history') {
+        body.innerHTML = `<div class="grid grid-cols-3 gap-3 font-mono tabular"><div><span style="color:var(--text-tertiary);">Age</span><div>${a.ageDays} days</div></div><div><span style="color:var(--text-tertiary);">Channel</span><div>${a.channel}</div></div><div><span style="color:var(--text-tertiary);">Step</span><div>${a.step}</div></div></div>`;
+      } else if (state.traceTab === 'graph') {
+        body.innerHTML = `<div class="font-mono text-[12px]">distinct_senders_din(v) = ${a.inDegree} · ego_cluster = fan_in_mule · risk_tier = ${a.inDegree >= 8 ? 'elevated' : 'moderate'}</div>`;
+      } else {
+        body.innerHTML = `<div class="space-y-2">${state.rules.slice(0, 3).map((r, i) => `<div class="flex items-center justify-between font-mono text-[11.5px]"><span>${r.id} — ${r.title}</span><span style="color:var(--text-tertiary);">sim ${(0.93 - i * 0.05).toFixed(2)}</span></div>`).join('')}</div>`;
+      }
+    }
+
+    function getSTRText(a, mode) {
+      if (mode === 'rag') {
+        return {
+          html: `<p>Subject <span class="font-mono">${a.dest}</span> received ${fmtPKR(a.amount)} via ${a.channel} at step ${a.step} ${citePill('FMU-GOAML-2025')}. Graph lookup shows ${a.inDegree} distinct senders ${citePill('SHAP')}, matching rapid fan-in guidance ${citePill('SBP-2021-4.2')} and cash-out typology ${citePill('SBP-2012-EX7')}. Proximity to ${citePill('FMU-CTR')} warrants analyst review ${citePill('FMU-STR')}.</p>`,
+          plain: `STR Draft (${a.id})\nSubject: ${a.dest} | Channel: ${a.channel} | Amount: ${fmtPKR(a.amount)}\nGraph din(v)=${a.inDegree} [SHAP, SBP-2021-4.2, SBP-2012-EX7, FMU-CTR, FMU-STR, FMU-GOAML-2025]`,
+          claims: [
+            { key: 'graph', text: `din(v) = ${a.inDegree} distinct senders`, ref: 'SHAP + SBP-2021-4.2', ok: true },
+            { key: 'amount', text: `Amount ${fmtPKR(a.amount)} vs CTR band`, ref: 'FMU-CTR', ok: true },
+            { key: 'channel', text: `Channel ${a.channel} typology match`, ref: 'SBP-2012-EX7', ok: true }
+          ]
+        };
+      }
+      if (mode === 'template') {
+        return {
+          html: `<p>Model score ${a.score.toFixed(2)} driven by ${a.shap[0].feature} (${a.shap[0].val >= 0 ? '+' : ''}${a.shap[0].val.toFixed(2)}) ${citePill('SHAP')}. Regulatory corpus omitted in template mode.</p>`,
+          plain: `SHAP Template (${a.id}): score=${a.score.toFixed(2)}, top=${a.shap[0].feature} [SHAP]`,
+          claims: [
+            { key: 'graph', text: `Top SHAP feature ${a.shap[0].feature}`, ref: 'SHAP', ok: true }
+          ]
+        };
+      }
+      return {
+        html: `<p>Beneficiary <span class="font-mono">${a.dest}</span> shows suspicious ${a.channel} flow ${citePill('SHAP')}. <span class="underline decoration-dotted" style="text-decoration-color:var(--risk-critical);">Linked to offshore syndicate under Banking Act s.19</span> (uncited).</p>`,
+        plain: `Agent w/o RAG (${a.id}): ${a.dest} ${a.channel} [SHAP] + uncited syndicate claim`,
+        claims: [
+          { key: 'graph', text: `Observed ${a.channel} flow`, ref: 'SHAP', ok: true },
+          { key: 'amount', text: 'Offshore syndicate attribution', ref: 'MISSING', ok: false }
+        ]
+      };
+    }
+
+    function renderSTR(a) {
+      document.querySelectorAll('.mode-btn').forEach(b => {
+        const active = b.dataset.mode === state.reportMode;
+        b.style.background = active ? 'var(--surface)' : 'transparent';
+        b.style.color = active ? 'var(--text-primary)' : 'var(--text-secondary)';
+      });
+      const pack = getSTRText(a, state.reportMode);
+      document.getElementById('strNarrative').innerHTML = pack.html;
+      document.getElementById('strNarrative').querySelectorAll('.citation-pill').forEach(pill => {
+        pill.addEventListener('click', () => showToast(CITATIONS_MAP[pill.dataset.cite] || pill.dataset.cite));
+      });
+
+      const okCount = pack.claims.filter(c => c.ok).length;
+      document.getElementById('validatorSummary').textContent = `${okCount}/${pack.claims.length} verified`;
+      document.getElementById('validatorList').innerHTML = pack.claims.map(c => `
+        <div data-claim="${c.key}" class="claim-item flex items-center justify-between px-2.5 py-1.5 rounded border hairline text-[11.5px] ${activeHighlightClaim === c.key ? 'shap-highlight' : ''}">
+          <span class="truncate pr-2">${c.text}</span>
+          <span class="font-mono text-[10.5px] shrink-0" style="color:${c.ok ? 'var(--risk-safe)' : 'var(--risk-critical)'};">${c.ok ? 'VERIFIED' : 'UNCITED'} · ${c.ref}</span>
+        </div>
+      `).join('');
+      renderKPIs();
+    }
+
+    function renderAudit(a) {
+      document.getElementById('auditLogList').innerHTML = (a.audit || []).slice().reverse().map(e =>
+        `<div><span style="color:var(--text-tertiary);">${e.ts}</span> · ${e.text}</div>`
+      ).join('');
+    }
+
+    function renderModels() {
+      const m = MODEL_METRICS[state.modelKey] || MODEL_METRICS.xgb_graph;
+      document.getElementById('modelAucLabel').textContent = `PR-AUC ${m.prAuc.toFixed(3)}`;
+      document.querySelectorAll('.model-sel').forEach(b => {
+        const active = b.dataset.model === state.modelKey;
+        b.style.background = active ? 'var(--surface)' : 'transparent';
+        b.style.color = active ? 'var(--text-primary)' : 'var(--text-secondary)';
+      });
+
+      const t = Number(document.getElementById('modelThresholdSlider').value);
+      document.getElementById('simThresholdLabel').textContent = `t = ${t.toFixed(2)}`;
+      const tp = Math.round(m.basePos * (1 - t * 0.65));
+      const fn = Math.max(0, m.basePos - tp);
+      const fp = Math.round(m.baseNeg * Math.pow(1 - t, 2.4) * 0.45);
+      const tn = Math.max(0, m.baseNeg - fp);
+      document.getElementById('cmTP').textContent = tp;
+      document.getElementById('cmFP').textContent = fp;
+      document.getElementById('cmFN').textContent = fn;
+      document.getElementById('cmTN').textContent = tn;
+      document.getElementById('cmCost').textContent = fn * state.cfn + fp * state.cfp;
+
+      // Canvas PR Curve
+      const canvas = document.getElementById('prCanvas');
+      const ctx = canvas.getContext('2d');
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(300, rect.width * dpr);
+      canvas.height = Math.max(180, rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const w = rect.width || 420, h = rect.height || 220;
+      ctx.clearRect(0, 0, w, h);
+      const pad = 28;
+      ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--border-strong');
+      ctx.beginPath();
+      ctx.moveTo(pad, pad); ctx.lineTo(pad, h - pad); ctx.lineTo(w - pad, h - pad);
+      ctx.stroke();
+
+      ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--text-primary');
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      m.curve.forEach((p, i) => {
+        const x = pad + (i / (m.curve.length - 1)) * (w - pad * 2);
+        const y = h - pad - p * (h - pad * 2);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      const evalRows = [
+        { name: 'Agent + RAG', acc: state.simRun ? '96.4%' : 'TBD', pass: state.simRun ? '94.0%' : 'TBD', lat: state.simRun ? '3.2s' : 'TBD' },
+        { name: 'SHAP Template', acc: state.simRun ? '100%' : 'TBD', pass: state.simRun ? '100%' : 'TBD', lat: state.simRun ? '0.04s' : 'TBD' },
+        { name: 'Agent w/o RAG', acc: state.simRun ? '41.2%' : 'TBD', pass: state.simRun ? '38.0%' : 'TBD', lat: state.simRun ? '2.1s' : 'TBD' }
+      ];
+      document.getElementById('evalTableBody').innerHTML = evalRows.map(r => `
+        <tr>
+          <td class="py-2.5 px-4 font-sans font-medium">${r.name}</td>
+          <td class="py-2.5 px-4 text-right">${r.acc}</td>
+          <td class="py-2.5 px-4 text-right">${r.pass}</td>
+          <td class="py-2.5 px-4 text-right">${r.lat}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderRegulations() {
+      const q = document.getElementById('regSearch').value.trim().toLowerCase();
+      const cards = document.getElementById('regCards');
+      cards.innerHTML = state.rules.filter(r => !q || `${r.id} ${r.title} ${r.yaml}`.toLowerCase().includes(q)).map(r => `
+        <div class="surface-card rounded-lg p-4 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-[11px] px-2 py-0.5 rounded border hairline">${r.id}</span>
+              <span class="text-[13.5px] font-medium">${r.title}</span>
+            </div>
+            <button data-yaml="${encodeURIComponent(r.yaml)}" class="copy-yaml-btn font-mono text-[11px] underline" style="color:var(--text-secondary);">Copy YAML</button>
+          </div>
+          <pre class="font-mono text-[11.5px] p-3 rounded overflow-x-auto" style="background:var(--surface-subtle);color:var(--text-secondary);">${r.yaml}</pre>
+        </div>
+      `).join('');
+      cards.querySelectorAll('.copy-yaml-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const ta = document.createElement('textarea');
+          ta.value = decodeURIComponent(btn.dataset.yaml);
+          document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+          showToast('YAML copied');
+        });
+      });
+    }
+
+    function renderArchitecture() {
+      const nodes = document.getElementById('pipelineNodes');
+      nodes.innerHTML = PIPELINE_STAGES.map((s, i) => `
+        <button data-idx="${i}" class="pipe-node w-full text-left px-4 py-3 rounded-md border hairline flex items-center justify-between transition-colors" style="background:${state.stageIdx === i ? 'var(--surface-subtle)' : 'var(--surface)'};">
+          <span class="text-[13px] font-medium">${s.name}</span>
+          <span class="font-mono text-[11px]" style="color:var(--text-tertiary);">→</span>
+        </button>
+      `).join('');
+      nodes.querySelectorAll('.pipe-node').forEach(b => {
+        b.addEventListener('click', () => { state.stageIdx = Number(b.dataset.idx); saveState(); renderArchitecture(); });
+      });
+      const cur = PIPELINE_STAGES[state.stageIdx] || PIPELINE_STAGES[0];
+      document.getElementById('stageTitle').textContent = cur.name;
+      document.getElementById('stageDesc').textContent = cur.desc;
+      document.getElementById('stageMeta').textContent = cur.meta;
+    }
+
+    // Event Wiring
+    document.querySelectorAll('.cmd-tab').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+    document.getElementById('brandHome').addEventListener('click', () => setView('alerts'));
+    document.getElementById('themeToggle').addEventListener('click', () => document.documentElement.classList.toggle('dark'));
+
+    document.getElementById('thresholdBtn').addEventListener('click', () => {
+      document.getElementById('thresholdPopover').classList.toggle('hidden');
+    });
+    const onCostChange = () => {
+      state.cfn = Number(document.getElementById('popCfnSlider').value);
+      state.cfp = Number(document.getElementById('popCfpSlider').value);
+      saveState(); renderThresholdUI(); renderAlertsTable(); renderDossier();
+      if (state.view === 'models') renderModels();
+    };
+    document.getElementById('popCfnSlider').addEventListener('input', onCostChange);
+    document.getElementById('popCfpSlider').addEventListener('input', onCostChange);
+
+    document.getElementById('resetDemoBtn').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      state = loadState();
+      renderAll();
+      showToast('Demo state reset');
+    });
+
+    document.getElementById('globalSearch').addEventListener('input', e => { state.search = e.target.value; saveState(); renderAlertsTable(); });
+    document.getElementById('statusFilter').addEventListener('change', e => { state.statusFilter = e.target.value; saveState(); renderAlertsTable(); });
+    document.getElementById('tierFilter').addEventListener('change', e => { state.tierFilter = e.target.value; saveState(); renderAlertsTable(); });
+    document.getElementById('sortBy').addEventListener('change', e => { state.sortBy = e.target.value; saveState(); renderAlertsTable(); });
+
+    document.getElementById('rescoreBatchBtn').addEventListener('click', () => {
+      state.alerts.forEach(a => {
+        const delta = (Math.random() - 0.5) * 0.08;
+        a.score = Math.max(0.05, Math.min(0.99, Number((a.score + delta).toFixed(2))));
+        a.audit.push({ ts: new Date().toTimeString().slice(0, 5), text: `Batch re-score → ${a.score.toFixed(2)}` });
+      });
+      saveState(); renderAlertsTable(); renderDossier(); showToast('Batch re-scored');
+    });
+
+    document.querySelectorAll('.dos-decision-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const a = selectedAlert();
+        a.status = btn.dataset.action;
+        a.note = document.getElementById('analystNoteInput').value.trim();
+        a.audit.push({ ts: new Date().toTimeString().slice(0, 5), text: `${a.status}${a.note ? ': ' + a.note : ''}` });
+        saveState(); renderAlertsTable(); renderDossier(); showToast(`Marked ${a.status}`);
+      });
+    });
+
+    document.querySelectorAll('.trace-tab').forEach(t => t.addEventListener('click', () => { state.traceTab = t.dataset.trace; saveState(); renderDossier(); }));
+    document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => { state.reportMode = b.dataset.mode; saveState(); renderDossier(); }));
+    document.getElementById('revalidateBtn').addEventListener('click', () => { renderDossier(); showToast('Claims re-validated'); });
+
+    document.getElementById('copyStrBtn').addEventListener('click', () => {
+      const ta = document.createElement('textarea');
+      ta.value = getSTRText(selectedAlert(), state.reportMode).plain;
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+      showToast('STR copied');
+    });
+    document.getElementById('exportMdBtn').addEventListener('click', () => {
+      const blob = new Blob([getSTRText(selectedAlert(), state.reportMode).plain], { type: 'text/markdown' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a'); link.href = url; link.download = `${selectedAlert().id}-str.md`; link.click();
+      URL.revokeObjectURL(url);
+    });
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(selectedAlert(), null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a'); link.href = url; link.download = `${selectedAlert().id}.json`; link.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Simulate TX Modal
+    document.getElementById('openSimulateBtn').addEventListener('click', () => document.getElementById('simulateModal').classList.remove('hidden'));
+    document.getElementById('closeSimulateBtn').addEventListener('click', () => document.getElementById('simulateModal').classList.add('hidden'));
+    // Models & Rules
+    document.querySelectorAll('.model-sel').forEach(b => b.addEventListener('click', () => { state.modelKey = b.dataset.model; saveState(); renderModels(); }));
+    document.getElementById('modelThresholdSlider').addEventListener('input', () => renderModels());
+    document.getElementById('toggleSimRunBtn').addEventListener('click', () => { state.simRun = !state.simRun; saveState(); renderModels(); });
+    document.getElementById('regSearch').addEventListener('input', renderRegulations);
+    document.getElementById('openRuleDrawerBtn').addEventListener('click', () => document.getElementById('ruleDrawer').classList.remove('hidden'));
+    document.getElementById('closeRuleDrawerBtn').addEventListener('click', () => document.getElementById('ruleDrawer').classList.add('hidden'));
+    document.getElementById('saveRuleBtn').addEventListener('click', () => {
+      const id = document.getElementById('ruleIdInput').value.trim() || `PK-RULE-${state.rules.length + 1}`;
+      const title = document.getElementById('ruleTitleInput').value.trim() || 'Custom Compliance Rule';
+      const yaml = document.getElementById('ruleYamlInput').value.trim();
+      state.rules.unshift({ id, source: 'Custom YAML', snapshot: 'local', title, yaml });
+      saveState();
+      document.getElementById('ruleDrawer').classList.add('hidden');
+      renderRegulations();
+      showToast(`Saved ${id}`);
+    });
+
+    // Keyboard Navigation
+    document.addEventListener('keydown', (e) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+      if (e.key === '/') { e.preventDefault(); document.getElementById('globalSearch').focus(); }
+      if (e.key === '1') { state.reportMode = 'rag'; saveState(); renderDossier(); }
+      if (e.key === '2') { state.reportMode = 'template'; saveState(); renderDossier(); }
+      if (e.key === '3') { state.reportMode = 'norag'; saveState(); renderDossier(); }
+      if (state.view === 'alerts' && (e.key === 'j' || e.key === 'ArrowDown' || e.key === 'k' || e.key === 'ArrowUp')) {
+        const rows = getFilteredAlerts();
+        if (!rows.length) return;
+        const idx = rows.findIndex(r => r.id === state.selectedId);
+        const next = (e.key === 'j' || e.key === 'ArrowDown') ? Math.min(rows.length - 1, idx + 1) : Math.max(0, idx - 1);
+        state.selectedId = rows[next].id; saveState(); renderAlertsTable(); renderDossier();
+      }
+    });
+
+    function renderAll() {
+      renderThresholdUI();
+      renderAlertsTable();
+      renderDossier();
+      setView(state.view);
+    }
+
+    renderAll();
+  }
+  </script>
+  <script>
+    const API = '/api';
+    let cases = [], selected = null, investigation = null, reviewStatus = {};
+    const $ = (id) => document.getElementById(id);
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const amount = (c) => Number(c.txn?.amount || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+    const statusLabel = (value) => ({
+      'Pending Review': 'Needs your review',
+      'Escalated STR': 'Referred for formal report review',
+      'Approved': 'Review approved',
+      'Dismissed': 'Alert dismissed',
+    }[value] || value);
+    const transactionLabel = (value) => ({
+      CASH_IN: 'Cash deposit',
+      CASH_OUT: 'Cash withdrawal',
+      TRANSFER: 'Account transfer',
+      PAYMENT: 'Payment',
+      DEBIT: 'Debit',
+    }[String(value || '').toUpperCase()] || String(value || 'Unknown'));
+    const featureLabel = (name) => ({
+      amount: 'Transaction amount',
+      log_amount: 'Transaction amount (rescaled)',
+      step: 'Time in the dataset',
+      type_CASH_IN: 'Cash deposit',
+      type_CASH_OUT: 'Cash withdrawal',
+      type_TRANSFER: 'Account transfer',
+      type_PAYMENT: 'Payment',
+      type_DEBIT: 'Debit',
+    }[name] || String(name || 'Other information').replaceAll('_', ' '));
+    const featureValue = (value) => {
+      const number = Number(value);
+      return Number.isFinite(number) ? number.toLocaleString(undefined, {maximumFractionDigits: 3}) : String(value ?? '—');
+    };
+    const evidenceLabel = (type) => ({
+      shap: 'Screening model clue',
+      history: 'Account activity',
+      graph: 'Related accounts',
+      rule: 'Screening rule',
+      document: 'Published guidance',
+    }[type] || 'Supporting information');
+    const sourceLabel = (ref) => {
+      const value = String(ref || '');
+      const [kind, ...parts] = value.split(':');
+      if (kind === 'doc') return `Guidance document: ${parts.join(' ').replaceAll('_', ' ')}`;
+      if (kind === 'rule') return `Screening rule: ${parts.join(' ').replaceAll('_', ' ')}`;
+      if (kind === 'history') return 'Account activity record';
+      if (kind === 'graph') return 'Related account information';
+      if (kind === 'shap') return 'Screening model explanation';
+      return value.replaceAll('_', ' ') || 'Supporting evidence';
+    };
+    const analystSummary = (summary) => esc(summary || 'The assistant did not return an explanation. Please review the supporting evidence below.')
+      .replace(/\[(?:shap|history|graph|rule|doc):[^\]]+\]/gi, '<span class="text-[11px]" style="color:var(--text-tertiary)">(supporting source below)</span>');
+    const signalLabel = (score) => Number(score) >= .8 ? 'Higher' : Number(score) >= .5 ? 'Moderate' : 'Lower';
+    const actionLabel = (action) => ({
+      escalate_to_analyst: 'Please review this case',
+      monitor: 'Continue monitoring',
+      no_action: 'No further action suggested',
+    }[action] || 'Please review this case');
+    const generationLabel = (mode) => {
+      if (String(mode || '').startsWith('llm:')) {
+        const provider = String(mode).split(':')[1];
+        return `Written with ${provider === 'gemini' ? 'Gemini AI' : 'AI assistance'}`;
+      }
+      if (String(mode || '').startsWith('offline-fallback:')) {
+        return 'AI provider temporarily unavailable; prepared with local evidence instead';
+      }
+      if (mode === 'offline') return 'Prepared without an AI service';
+      return 'Previously prepared summary';
+    };
+    const friendlyInvestigationError = (message) => {
+      if (String(message).includes('Gemini integration is missing')) {
+        return 'Install the project dependencies in the same Python environment that runs the dashboard (`python -m pip install -r requirements.txt`), then restart it.';
+      }
+      if (String(message).includes('GROQ_API_KEY') || String(message).includes('GEMINI_API_KEY')) {
+        return 'Add the configured AI provider key to your local `.env` file, then restart the dashboard.';
+      }
+      return 'Check that the dashboard is running and that the configured AI provider is reachable. If it keeps failing, verify the provider and model names in your local `.env` file.';
+    };
+    async function api(path, options) {
+      const response = await fetch(`${API}${path}`, options);
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.detail || `Request failed (${response.status})`);
+      return data;
+    }
+    function toast(message) { $('toast').textContent = message; $('toast').classList.remove('hidden'); setTimeout(() => $('toast').classList.add('hidden'), 2600); }
+    function review(c) { return reviewStatus[c.txn_id] || c.review || {status:'Pending Review',note:''}; }
+    function visibleCases() {
+      const q = $('globalSearch').value.toLowerCase().trim();
+      const status = $('statusFilter').value, tier = $('tierFilter').value, sort = $('sortBy').value;
+      return cases.filter(c => {
+        const r = review(c), score = c.score, tx = c.txn || {};
+        if (status !== 'all' && r.status !== status) return false;
+        if (tier === 'critical' && score < .8 || tier === 'high' && (score < .5 || score >= .8) || tier === 'low' && score >= .5) return false;
+        return !q || `${c.txn_id} ${tx.nameOrig || ''} ${tx.nameDest || ''} ${tx.type || ''}`.toLowerCase().includes(q);
+      }).sort((a,b) => sort === 'amount' ? Number(b.txn.amount)-Number(a.txn.amount) : sort === 'step' ? Number(b.txn.step)-Number(a.txn.step) : b.score-a.score);
+    }
+    function renderQueue() {
+      const rows = visibleCases();
+      $('alertsTableBody').innerHTML = rows.length ? rows.map(c => `<tr data-id="${c.txn_id}" class="cursor-pointer border-b hairline" style="background:${selected?.txn_id===c.txn_id?'var(--surface-subtle)':'var(--surface)'}"><td class="py-2.5 px-3">Case ${c.txn_id}</td><td class="py-2.5 px-3 text-right tabular">${amount(c)}</td><td class="py-2.5 px-3 text-right">${esc(transactionLabel(c.txn.type))}</td><td class="py-2.5 px-3 text-right">${signalLabel(c.score)}</td><td class="py-2.5 px-3 text-right">${esc(statusLabel(review(c).status))}</td></tr>`).join('') : '<tr><td colspan="5" class="p-8 text-center">No alerts match these filters.</td></tr>';
+      $('alertsTableBody').querySelectorAll('tr[data-id]').forEach(row => row.onclick = () => selectCase(Number(row.dataset.id)));
+      $('kpiFlagged').textContent = cases.length;
+      $('kpiPending').textContent = cases.filter(c => review(c).status === 'Pending Review').length;
+    }
+    function renderCase() {
+      if (!selected) return;
+      const t = selected.txn || {}, status = review(selected);
+      $('dosId').textContent = `Case ${selected.txn_id}`;
+      $('dosDecision').textContent = selected.flagged ? 'Flagged for review' : 'Not flagged';
+      $('dosDecision').style.background = selected.flagged ? 'rgba(217,119,6,.12)' : 'rgba(5,150,105,.12)';
+      $('dosDecision').style.color = selected.flagged ? 'var(--risk-high)' : 'var(--risk-safe)';
+      $('dosStatus').textContent = statusLabel(status.status);
+      $('dosMeta').textContent = `From account ${t.nameOrig ?? '—'} to ${t.nameDest ?? '—'} · ${transactionLabel(t.type)} · dataset time ${t.step ?? '—'}`;
+      $('dosAmount').textContent = `${amount(selected)} dataset units`;
+      $('dosScore').textContent = `Model score ${Number(selected.score).toFixed(3)} · ${selected.flagged ? 'fraud-risk flag' : 'below flag threshold'} · not a confirmed fraud decision`;
+      $('analystNoteInput').value = status.note || '';
+      const shap = selected.top_shap || [];
+      const max = Math.max(0.001, ...shap.map(x => Math.abs(x.shap)));
+      $('shapBars').innerHTML = shap.length ? shap.map(x => `<div class="grid grid-cols-12 gap-2 items-center text-[11px]"><span class="col-span-5 truncate" title="${esc(featureLabel(x.feature))}">${esc(featureLabel(x.feature))}</span><span class="col-span-4 truncate" style="color:var(--text-secondary)">${esc(featureValue(x.value))}</span><span class="col-span-3 text-right">${Number(x.shap) >= 0 ? 'Raised signal' : 'Lowered signal'}</span><details class="col-span-12 text-[10px]" style="color:var(--text-tertiary)"><summary>Technical detail</summary><span>${esc(x.feature)} · contribution ${Number(x.shap).toFixed(4)}</span></details></div>`).join('') : '<p>No model explanation is available for this alert.</p>';
+      $('egoDegreeLabel').textContent = 'Supporting context only'; $('egoSvg').textContent = 'Available account context appears in the evidence summary below.';
+      $('traceBody').textContent = 'Choose “Prepare evidence summary” to gather account activity, relevant rules, and published guidance.';
+      if (investigation?.txn_id === selected.txn_id) renderInvestigation(); else { investigation = null; $('llmExplanation').textContent = 'Prepare the evidence summary to see the assistant’s explanation for this case.'; $('strNarrative').textContent = 'The assistant can gather account activity and relevant published guidance, then prepare a source-linked draft for you. It will not decide fraud or submit a report.'; $('validatorSummary').textContent = 'Not checked'; $('kpiCitation').textContent = 'Not checked'; $('validatorList').innerHTML = ''; }
+    }
+    function selectCase(id) { selected = cases.find(c => c.txn_id === id); investigation = null; renderQueue(); renderCase(); }
+    function renderInvestigation() {
+      const result = investigation, report = result.report;
+      $('llmExplanation').innerHTML = `${analystSummary(report.summary)}<div class="mt-2 text-[10.5px]" style="color:var(--text-tertiary)">${esc(generationLabel(result.generation_mode))}</div>`;
+      $('strNarrative').innerHTML = `<h3 class="font-semibold">Investigation draft — transaction ${esc(report.txn_id)}</h3><p>${analystSummary(report.summary)}</p><h4 class="font-medium pt-2">Findings and sources</h4><ul class="list-disc pl-5 space-y-1">${(report.findings || []).map(f => `<li>${esc(f.claim)} <span class="text-[11px]" style="color:var(--text-tertiary)">(${esc(sourceLabel(f.evidence_ref))})</span></li>`).join('') || '<li>No cited findings were returned.</li>'}</ul><p class="pt-2"><b>Suggested next step:</b> ${esc(actionLabel(report.recommended_action))}</p><p class="text-xs">For analyst review only. The assistant does not decide whether fraud occurred or submit a report.</p>`;
+      const sourceCheck = result.validation.passed ? 'Sources checked' : 'Please review sources';
+      $('validatorSummary').textContent = sourceCheck;
+      $('kpiCitation').textContent = sourceCheck;
+      $('validatorList').innerHTML = (result.validation.issues || []).map(i => `<div class="text-[11px]">${esc(i)}</div>`).join('') || '<div class="text-[11px]">The source check found no issues.</div>';
+      $('traceBody').innerHTML = `<div class="space-y-3">${report.findings.map(f => `<div class="rounded-md border hairline p-3"><div class="text-[10.5px] mb-1" style="color:var(--text-tertiary)">${esc(evidenceLabel(f.evidence_type))}</div><div>${esc(f.claim)}</div><details class="mt-2 text-[10.5px]" style="color:var(--text-secondary)"><summary>Where this came from</summary><div class="mt-1">${esc(sourceLabel(f.evidence_ref))}</div></details></div>`).join('') || '<p>No supporting details were returned.</p>'}<details><summary>Technical details for support staff</summary><pre class="overflow-auto text-xs mt-2">${esc(JSON.stringify(result.evidence,null,2))}</pre></details></div>`;
+      $('egoDegreeLabel').textContent = 'See the evidence summary below';
+      $('egoSvg').textContent = 'Account activity and related information are listed with their sources below.';
+    }
+    async function investigateSelected() {
+      if (!selected) return;
+      const button = $('investigateBtn'); button.disabled = true; button.textContent = 'Gathering information…';
+      $('llmExplanation').textContent = 'The assistant is reviewing the transaction clues and gathering supporting information…';
+      try { investigation = await api(`/cases/${selected.txn_id}/investigate`, {method:'POST'}); investigation.txn_id = selected.txn_id; renderInvestigation(); toast('Evidence summary is ready for your review'); }
+      catch (e) {
+        toast('Could not prepare the evidence summary.');
+        $('llmExplanation').innerHTML = `The assistant could not prepare an explanation. ${esc(friendlyInvestigationError(e.message))}<details class="mt-2 text-xs"><summary>Technical details</summary><span>${esc(e.message)}</span></details>`;
+        $('strNarrative').textContent = 'No evidence summary was created. Resolve the issue above and try again.';
+      }
+      finally { button.disabled = false; button.textContent = 'Prepare evidence summary'; }
+    }
+    async function loadCases() {
+      $('alertsTableBody').innerHTML = '<tr><td colspan="5" class="p-8 text-center">Loading detector cases…</td></tr>';
+      try { const data = await api('/cases?limit=100'); cases = data.cases; renderQueue(); if (cases.length) selectCase(cases[0].txn_id); else $('dossierPane').innerHTML = '<p class="p-8">The detector returned no flagged transactions.</p>'; }
+      catch(e) { $('alertsTableBody').innerHTML = `<tr><td colspan="5" class="p-8 text-center text-rose-600">We couldn’t load alerts. Please try again or contact support.<details class="mt-2 text-left"><summary>Technical details</summary><span>${esc(e.message)}</span></details></td></tr>`; $('strNarrative').textContent = 'Alert information is unavailable right now. No sample cases are being shown.'; }
+    }
+    async function saveReview(button) {
+      if (!selected) return;
+      try { const data = await api(`/cases/${selected.txn_id}/review`, {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:button.dataset.action,note:$('analystNoteInput').value.trim()})}); reviewStatus[selected.txn_id] = data.review; renderQueue(); renderCase(); toast(`Saved: ${statusLabel(data.review.status)}`); }
+      catch(e) { toast(e.message); }
+    }
+    function download(text, name, type) { const url=URL.createObjectURL(new Blob([text],{type})); const a=document.createElement('a'); a.href=url; a.download=name; a.click(); URL.revokeObjectURL(url); }
+    document.querySelectorAll('.cmd-tab').forEach(b=>b.onclick=()=>{ document.querySelectorAll('.cmd-tab').forEach(x=>x.classList.toggle('active',x===b)); document.querySelectorAll('[id^="view-"]').forEach(v=>v.classList.toggle('hidden',v.id!==`view-${b.dataset.view}`)); });
+    document.getElementById('brandHome').onclick=()=>document.querySelector('[data-view="alerts"]').click();
+    $('themeToggle').onclick=()=>document.documentElement.classList.toggle('dark');
+    ['globalSearch','statusFilter','tierFilter','sortBy'].forEach(id=>$(id).addEventListener(id==='globalSearch'?'input':'change',renderQueue));
+    document.querySelectorAll('.dos-decision-btn').forEach(b=>b.onclick=()=>saveReview(b));
+    document.querySelectorAll('.trace-tab').forEach(b=>b.onclick=()=>{ if(investigation) renderInvestigation(); else $('traceBody').textContent='Generate an investigation draft to view tool results.'; });
+    $('investigateBtn').onclick=investigateSelected;
+    $('revalidateBtn').onclick=()=>investigateSelected();
+    $('copyStrBtn').onclick=()=>navigator.clipboard.writeText(investigation?.markdown || '').then(()=>toast('Draft copied')).catch(()=>toast('Generate a draft first'));
+    $('exportMdBtn').onclick=()=>selected && window.open(`${API}/cases/${selected.txn_id}/report.md`,'_blank');
+    $('exportPdfBtn').onclick=()=>selected && window.open(`${API}/cases/${selected.txn_id}/report.pdf`,'_blank');
+    $('exportJsonBtn').onclick=()=>selected && window.open(`${API}/cases/${selected.txn_id}/report.json`,'_blank');
+    $('rescoreBatchBtn').onclick=()=>toast('Cases are scored by the configured detector when the API loads.');
+    $('openSimulateBtn').onclick=()=>{ $('simResult').textContent=''; $('simulateModal').classList.remove('hidden'); };
+    $('closeSimulateBtn').onclick=()=>$('simulateModal').classList.add('hidden');
+    $('runSimulateBtn').onclick=async()=>{
+      const button=$('runSimulateBtn');
+      const amountValue=Number($('simAmount').value), stepValue=Number($('simStep').value);
+      const nameOrig=$('simSender').value.trim(), nameDest=$('simRecipient').value.trim();
+      if (!$('simAmount').reportValidity() || !$('simStep').reportValidity() || !$('simSender').reportValidity() || !$('simRecipient').reportValidity()) return;
+      if (!Number.isFinite(amountValue) || amountValue<0 || !Number.isInteger(stepValue) || stepValue<0 || !nameOrig || !nameDest) {
+        $('simResult').textContent='Enter a non-negative amount and time step, plus both account identifiers.';
+        return;
+      }
+      button.disabled=true; button.textContent='Scoring transaction…';
+      $('simResult').textContent='Submitting the transaction to the trained detector…';
+      try {
+        const data=await api('/transactions/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+          amount:amountValue,step:stepValue,type:$('simChannel').value,nameOrig,nameDest
+        })});
+        const submitted=data.case;
+        const outcome = submitted.flagged ? 'Model prediction: fraud-risk flagged for analyst review.' : 'Model prediction: not flagged at the configured threshold.';
+        const clues = (submitted.top_shap || []).slice(0, 3).map(item =>
+          `${featureLabel(item.feature)} ${Number(item.shap) >= 0 ? 'raised' : 'lowered'} the score`
+        );
+        $('simResult').innerHTML = `<strong>${esc(outcome)}</strong><br>Model score: ${Number(submitted.score).toFixed(4)}.${clues.length ? `<br>Top model clues: ${esc(clues.join('; '))}.` : ''}<br>This is a screening prediction, not a confirmed fraud decision.`;
+        if (!submitted.flagged) {
+          $('simResult').innerHTML += '<br>No LLM investigation was run because investigations are limited to flagged cases.';
+          return;
+        }
+        cases=[submitted,...cases.filter(item=>item.txn_id!==submitted.txn_id)];
+        selected=submitted; investigation=null;
+        $('simulateModal').classList.add('hidden');
+        setView('alerts'); renderQueue(); renderCase();
+        toast(`Transaction flagged for analyst review · case ${submitted.txn_id}`);
+        await investigateSelected();
+      } catch(e) {
+        $('simResult').innerHTML=`Scoring failed: ${esc(e.message)}`;
+      } finally {
+        button.disabled=false; button.textContent='Score & Ingest';
+      }
+    };
+    $('thresholdBtn').onclick=()=>toast('Flag threshold is configured in the detector environment.');
+    $('resetDemoBtn').onclick=()=>location.reload();
+    document.querySelectorAll('.mode-btn').forEach(b=>b.remove());
+    $('rescoreBatchBtn').classList.add('hidden');
+    $('ruleDrawer').remove();
+    $('regCards').textContent='The rules used for a case appear in its evidence summary. Published guidance provides context; it does not by itself establish wrongdoing.';
+    $('openRuleDrawerBtn').classList.add('hidden');
+    document.querySelector('[data-view="models"]').classList.add('hidden');
+    $('view-models').innerHTML='<div class="p-8"><h1 class="text-lg font-semibold">Evaluation</h1><p class="mt-3">No live evaluation endpoint is configured. Metrics are intentionally not estimated from the alert queue.</p></div>';
+    $('pipelineNodes').innerHTML='<p class="p-4">1. The screening system highlights transactions for review.<br>2. The assistant gathers account activity and relevant published guidance.<br>3. It prepares a source-linked summary and checks its references.<br>4. A human analyst reviews the information and decides what happens next.</p>';
+    $('stageTitle').textContent='A human-led review'; $('stageDesc').textContent='The assistant organizes information and prepares a draft. It cannot decide whether fraud occurred or submit a formal report.'; $('stageMeta').textContent='Your review and decision are always required.';
+    $('view-architecture').querySelector('pre').textContent='Transaction alert → supporting account information → published guidance → draft summary → analyst review';
+    loadCases();
+  </script>
+</body>
+</html>

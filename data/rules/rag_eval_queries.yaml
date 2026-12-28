@@ -1,0 +1,30 @@
+# Evaluation examples verified against the local PDFs with physical page numbers.
+# expected_doc matches the PDF filename stem in data/rag_docs/.
+# expected_pages are physical 1-based PDF page numbers.
+- query: "What information should the reason for reporting an STR contain?"
+  expected_doc: "FMU_STR_Filing_Guidelines_2020"
+  expected_pages: [7]
+
+- query: "How do financial STR-F reports differ from activity STR-A reports?"
+  expected_doc: "FMU_STR_Filing_Guidelines_2020"
+  expected_pages: [6]
+
+- query: "What are examples of deposits made consistently just below reporting thresholds?"
+  expected_doc: "SBP_AML_CFT_Regulations_2012_Annexure_II"
+  expected_pages: [28]
+
+- query: "What information should banks obtain to identify an individual customer?"
+  expected_doc: "SBP_AML_CFT_CPF_Regulations_2021"
+  expected_pages: [14]
+
+- query: "How does the FMU receive STR transaction data through goAML XML uploads?"
+  expected_doc: "FMU_goAML_STR_Schema_2025"
+  expected_pages: [3]
+
+- query: "What minimum threshold does the FMU specify for reporting currency transactions?"
+  expected_doc: "FMU_Circular_No_03_2026"
+  expected_pages: [1]
+
+- query: "When and how must a reporting entity file an STR after forming suspicion?"
+  expected_doc: "Suspicious-Transaction-Currency-Transaction-Reporting-Regulations-2025"
+  expected_pages: [2]
